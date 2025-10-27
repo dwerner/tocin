@@ -1,0 +1,60 @@
+[workspace]
+members = [
+  "tocin",
+  "tocin-build",
+  # "tocin-health",  # Depends on InterceptedService, not yet updated
+  # "tocin-protobuf",  # Only needed for Google protobuf interop, not core tocin
+  # "tocin-protobuf-build",
+  "tocin-types",
+  # "tocin-reflection",  # Depends on tower Service, not yet updated
+  "tocin-defiant",
+  "tocin-defiant-build",
+  # "tocin-web",  # Depends on Body::new, not yet updated
+  # Temporarily disabled during monoio migration:
+  # "examples",
+  # "codegen",
+  # "grpc",
+  # "interop",
+  # "tests/disable_comments",
+  # "tests/wellknown",
+  # "tests/wellknown-compiled",
+  # "tests/extern_path/uuid",
+  # "tests/extern_path/my_application",
+  # "tests/integration_tests",
+  # "tests/compression",
+  # "tests/compile",
+  # "tests/web",
+  # "tests/default_stubs",
+  # "tests/deprecated_methods",
+]
+resolver = "2"
+
+[workspace.package]
+rust-version = "1.75"
+
+[workspace.dependencies]
+# Core runtime and HTTP
+monoio = { version = "0.2", features = ["sync"] }
+monoio-http = { version = "0.3" }
+monoio-rustls = { version = "0.1" }
+
+# Arena-based protobuf
+defiant = { path = "../defiant/defiant" }
+
+# Common dependencies
+bytes = "1.0"
+http = "1.1.0"
+tracing = "0.1"
+async-trait = "0.1.13"
+
+[workspace.lints.rust]
+missing_debug_implementations = "warn"
+missing_docs = "warn"
+rust_2018_idioms = "warn"
+unreachable_pub = "warn"
+
+[workspace.lints.clippy]
+uninlined_format_args = "deny"
+
+[workspace.lints.rustdoc]
+broken_intra_doc_links = "deny"

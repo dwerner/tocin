@@ -1,0 +1,32 @@
+[package]
+name = "tocin-defiant"
+version = "0.14.1"
+authors = ["Lucio Franco <luciofranco14@gmail.com>"]
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/hyperium/tonic"
+homepage = "https://github.com/hyperium/tonic"
+description = "Defiant codec implementation for tonic"
+readme = "README.md"
+categories = ["network-programming", "asynchronous"]
+keywords = ["rpc", "grpc", "defiant", "protobuf", "tocin"]
+
+[dependencies]
+tocin = { version = "0.14.0", path = "../tocin", default-features = false }
+defiant = { path = "../../defiant/defiant" }
+bytes = "1"
+
+[dev-dependencies]
+monoio = { version = "0.2", features = ["macros"] }
+monoio-http = "0.3"
+futures-util = "0.3"
+http = "1"
+http-body = "1"
+http-body-util = "0.1"
+
+[package.metadata.cargo_check_external_types]
+allowed_external_types = [
+  "tonic::*",
+  "defiant::*",
+  "defiant"
+]
