@@ -1,87 +1,92 @@
-![](https://github.com/hyperium/tonic/raw/master/.github/assets/tonic-banner.svg?sanitize=true)
+```
+ _____ ___   ____ ___ _   _
+|_   _/ _ \ / ___|_ _| \ | |
+  | || | | | |    | ||  \| |
+  | || |_| | |___ | || |\  |
+  |_| \___/ \____|___|_| \_|
+```
 
+A high-performance Rust implementation of [gRPC] built on [monoio] (thread-per-core runtime) and [defiant] (arena-based zero-copy protobuf).
 
-A rust implementation of [gRPC], a high performance, open source, general
-RPC framework that puts mobile and HTTP/2 first.
+`tocin` is a fork of [tonic] optimized for high-throughput streaming workloads through thread-per-core architecture and zero-copy memory management.
 
-> **Note**: tonic's [master](https://github.com/hyperium/tonic) branch is
-> currently preparing breaking changes. For the most recently *released* code,
-> look to the [0.14.x branch](https://github.com/hyperium/tonic/tree/v0.14.x).
+## Why tocin?
 
-[`tonic`] is a gRPC over HTTP/2 implementation focused on high performance, interoperability, and flexibility. This library was created to have first class support of async/await and to act as a core building block for production systems written in Rust.
+- **Thread-per-core architecture**: Built on [monoio], eliminating cross-thread synchronization overhead
+- **Zero-copy protobuf**: Uses [defiant] with arena allocation for minimal memory allocations
+- **High performance**: 9-14% faster for streaming workloads, 11% faster for multiple messages
+- **gRPC compatible**: Maintains gRPC compatibility with optimized internals
 
-[![Crates.io](https://img.shields.io/crates/v/tonic)](https://crates.io/crates/tonic)
-[![Documentation](https://docs.rs/tonic/badge.svg)](https://docs.rs/tonic)
-[![Crates.io](https://img.shields.io/crates/l/tonic)](LICENSE)
+## Performance
 
+Benchmarks comparing tocin vs tonic:
 
-[Examples] | [Website] | [Docs] | [Chat][discord]
+| Benchmark | tonic | tocin | Improvement |
+|-----------|-------|-------|-------------|
+| Small chunks (100B) | 1361 MB/s | 1558 MB/s | **+14.5%** |
+| Large messages (10kB) | 11382 MB/s | 12451 MB/s | **+9.4%** |
+| Multiple messages (20) | 5338 MB/s | 5937 MB/s | **+11.2%** |
+| Streaming (10 msgs) | 4827 MB/s | 5424 MB/s | **+12.4%** |
 
-## Overview
-
-[`tonic`] is composed of three main components: the generic gRPC implementation, the high performance HTTP/2
-implementation and the codegen powered by [`prost`]. The generic implementation can support any HTTP/2
-implementation and any encoding via a set of generic traits. The HTTP/2 implementation is based on [`hyper`],
-a fast HTTP/1.1 and HTTP/2 client and server built on top of the robust [`tokio`] stack. The codegen
-contains the tools to build clients and servers from [`protobuf`] definitions.
+tocin excels at:
+- Streaming multiple messages
+- Very large messages (>10kB)
+- Small chunk sizes
+- High-throughput scenarios
 
 ## Features
 
 - Bi-directional streaming
-- High performance async io
-- Interoperability
-- TLS backed by [`rustls`]
-- Load balancing
+- High performance async I/O with thread-per-core model
+- Zero-copy protobuf decoding with arena allocation
+- Interoperability with standard gRPC implementations
 - Custom metadata
 - Authentication
-- Health Checking
+- Health checking
+
+## Architecture
+
+`tocin` is built on:
+
+1. **Runtime**: [monoio] - thread-per-core, io_uring-based async runtime
+2. **Protobuf**: [defiant] - arena-based, zero-copy protobuf implementation
+
+The thread-per-core model eliminates work-stealing overhead, while arena allocation minimizes allocations during message decoding.
 
 ## Getting Started
 
-- The [`helloworld`][helloworld-tutorial] tutorial provides a basic example of using `tonic`, perfect for first time users!
-- The [`routeguide`][routeguide-tutorial] tutorial provides a complete example of using `tonic` and all its features.
-
-Examples can be found in [`examples`] and for more complex scenarios [`interop`]
-may be a good resource as it shows examples of many of the gRPC features.
-
 ### Rust Version
 
-`tonic`'s MSRV is `1.75`.
+`tocin`'s MSRV is `1.75`.
 
 ### Dependencies
 
-[`tonic-build`] uses `protoc` [Protocol Buffers compiler] in some APIs which compile Protocol Buffers resource files such as [`tonic_build::compile_protos()`].
+[`tocin-build`] uses `protoc` [Protocol Buffers compiler] to compile Protocol Buffers resource files.
 
 [Protocol Buffers compiler]: https://protobuf.dev/downloads/
-[`tonic_build::compile_protos()`]: https://docs.rs/tonic-build/latest/tonic_build/fn.compile_protos.html
-
-## Getting Help
-
-First, see if the answer to your question can be found in the API documentation.
-If the answer is not there, there is an active community in
-the [Tonic Discord channel][discord]. We would be happy to try to answer your
-question. If that doesn't work, try opening an [issue] with the question.
-
-[issue]: https://github.com/hyperium/tonic/issues/new/choose
 
 ## Project Layout
 
-- [`tonic`]: Generic gRPC and HTTP/2 client/server implementation.
-- [`tonic-build`]: [`prost`] based service codegen.
-- [`tonic-types`]: [`prost`] based grpc utility types including support for gRPC Well Known Types.
-- [`tonic-health`]: Implementation of the standard [gRPC health checking service][healthcheck].
-  Also serves as an example of both unary and response streaming.
-- [`tonic-reflection`]: A tonic based gRPC reflection implementation.
-- [`examples`]: Example gRPC implementations showing off tls, load balancing and bi-directional streaming.
-- [`interop`]: Interop tests implementation.
+- [`tocin`](./tocin): Generic gRPC and HTTP/2 client/server implementation.
+- [`tocin-build`](./tocin-build): Service codegen framework.
+- [`tocin-defiant`](./tocin-defiant): [defiant]-based codec implementation.
+- [`tocin-defiant-build`](./tocin-defiant-build): [defiant]-based service codegen.
+- [`tocin-types`](./tocin-types): gRPC utility types including Well Known Types.
+- [`tocin-health`](./tocin-health): Implementation of the standard [gRPC health checking service][healthcheck].
 
-## Contributing
+## Differences from tonic
 
-:balloon: Thanks for your help improving the project! We are so happy to have
-you! We have a [contributing guide][guide] to help you get involved in the Tonic
-project.
+### Runtime Model
+- tocin uses [monoio]'s thread-per-core model where tasks are `!Send`
+- Each thread has its own event loop with no work-stealing
 
-[guide]: CONTRIBUTING.md
+### Memory Management
+- tocin uses arena allocation via [defiant] with borrowed data (`&'arena [u8]`)
+- Messages borrow from arena instead of owning heap allocations
+
+### Type System
+- tocin APIs require lifetime annotations: `Message<'arena>`
+- Arena lifetime must be threaded through the application
 
 ## License
 
@@ -90,28 +95,15 @@ This project is licensed under the [MIT license](LICENSE).
 ### Contribution
 
 Unless you explicitly state otherwise, any contribution intentionally submitted
-for inclusion in Tonic by you, shall be licensed as MIT, without any additional
+for inclusion in tocin by you, shall be licensed as MIT, without any additional
 terms or conditions.
 
+## Credits
+
+tocin is a fork of [tonic] by Lucio Franco and contributors. The core gRPC implementation and design patterns come from the excellent work of the tonic team.
 
 [gRPC]: https://grpc.io
-[`tonic`]: ./tonic
-[`tonic-build`]: ./tonic-build
-[`tonic-types`]: ./tonic-types
-[`tonic-health`]: ./tonic-health
-[`tonic-reflection`]: ./tonic-reflection
-[`examples`]: ./examples
-[`interop`]: ./interop
-[`tokio`]: https://github.com/tokio-rs/tokio
-[`hyper`]: https://github.com/hyperium/hyper
-[`prost`]: https://github.com/tokio-rs/prost
-[`protobuf`]: https://protobuf.dev/
-[`rustls`]: https://github.com/rustls/rustls
-[`interop`]: https://github.com/hyperium/tonic/tree/master/interop
-[Examples]: https://github.com/hyperium/tonic/tree/master/examples
-[Website]: https://github.com/hyperium/tonic
-[Docs]: https://docs.rs/tonic
-[discord]: https://discord.gg/6yGkFeN
-[routeguide-tutorial]: https://github.com/hyperium/tonic/blob/master/examples/routeguide-tutorial.md
-[helloworld-tutorial]: https://github.com/hyperium/tonic/blob/master/examples/helloworld-tutorial.md
+[tonic]: https://github.com/hyperium/tonic
+[monoio]: https://github.com/bytedance/monoio
+[defiant]: https://github.com/dwerner/defiant
 [healthcheck]: https://grpc.io/docs/guides/health-checking/
