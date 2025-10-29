@@ -3,15 +3,18 @@ use std::future::Future;
 use futures_core::Stream;
 
 /// Service for handling unary gRPC requests.
-pub trait UnaryService<R> {
+///
+/// The lifetime 'arena represents the lifetime of the arena which both
+/// request and response messages may borrow from.
+pub trait UnaryService<'arena, R> {
     /// Protobuf response message type
     type Response;
 
-    /// Response future
-    type Future: Future<Output = Result<Response<Self::Response>, Status>>;
+    /// Response future (may borrow from arena)
+    type Future: Future<Output = Result<Response<Self::Response>, Status>> + 'arena;
 
-    /// Call the service
-    fn call(&mut self, request: Request<R>) -> Self::Future;
+    /// Call the service with access to the arena
+    fn call(&mut self, arena: &'arena defiant::Arena, request: Request<R>) -> Self::Future;
 }
 
 /// Service for handling server streaming gRPC requests.

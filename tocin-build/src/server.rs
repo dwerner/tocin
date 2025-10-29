@@ -136,29 +136,29 @@ pub(crate) fn generate_internal<T: Service>(
                     }
                 }
 
-                pub fn with_interceptor<F>(inner: T, interceptor: F) -> InterceptedService<Self, F>
-                where
-                    F: tocin::service::Interceptor,
-                {
-                    InterceptedService::new(Self::new(inner), interceptor)
-                }
+                // Note: with_interceptor is not supported in tocin due to monoio's !Send constraint
+                // Interceptors would require tower::Service which expects Send futures
 
                 #configure_compression_methods
 
                 #configure_max_message_size_methods
             }
 
-            #[async_trait]
             impl<T> GrpcService for #server_service<T>
                 where
                     T: #server_trait,
             {
-                async fn call(
-                    &mut self,
-                    arena: &defiant::Arena,
-                    req: http::Request<monoio_http::h2::RecvStream>,
-                    respond: monoio_http::h2::server::SendResponse<Bytes>,
-                ) -> Result<(), tocin::Status> {
+                type CallFuture<'arena> = std::pin::Pin<Box<dyn std::future::Future<Output = Result<(), tocin::Status>> + 'arena>>
+                where
+                    Self: 'arena;
+
+                fn call<'arena>(
+                    &'arena mut self,
+                    arena: &'arena defiant::Arena,
+                    req: http::Request<h2::RecvStream>,
+                    mut respond: h2::server::SendResponse<Bytes>,
+                ) -> Self::CallFuture<'arena> {
+                    Box::pin(async move {
                     match req.uri().path() {
                         #methods
 
@@ -185,6 +185,7 @@ pub(crate) fn generate_internal<T: Service>(
                             Ok(())
                         }
                     }
+                    })
                 }
             }
 
@@ -235,8 +236,8 @@ fn generate_trait<T: Service>(
     quote! {
         #trait_doc
         #(#trait_attributes)*
-        #[async_trait]
-        pub trait #server_trait : std::marker::Send + std::marker::Sync + 'static {
+        #[async_trait(?Send)]
+        pub trait #server_trait : 'static {
             #methods
         }
     }
@@ -280,7 +281,7 @@ fn generate_trait_methods<T: Service>(
             (false, false, true) => {
                 quote! {
                     #method_doc
-                    async fn #name(#self_param, request: tocin::Request<#req_message>)
+                    async fn #name<'arena>(#self_param, arena: &'arena defiant::Arena, request: tocin::Request<#req_message>)
                         -> std::result::Result<tocin::Response<#res_message>, tocin::Status> {
                         Err(tocin::Status::unimplemented("Not yet implemented"))
                     }
@@ -289,14 +290,14 @@ fn generate_trait_methods<T: Service>(
             (false, false, false) => {
                 quote! {
                     #method_doc
-                    async fn #name(#self_param, request: tocin::Request<#req_message>)
+                    async fn #name<'arena>(#self_param, arena: &'arena defiant::Arena, request: tocin::Request<#req_message>)
                         -> std::result::Result<tocin::Response<#res_message>, tocin::Status>;
                 }
             }
             (true, false, true) => {
                 quote! {
                     #method_doc
-                    async fn #name(#self_param, request: tocin::Request<tocin::Streaming<#req_message>>)
+                    async fn #name<'arena>(#self_param, arena: &'arena defiant::Arena, request: tocin::Request<tocin::Streaming<#req_message>>)
                         -> std::result::Result<tocin::Response<#res_message>, tocin::Status> {
                         Err(tocin::Status::unimplemented("Not yet implemented"))
                     }
@@ -305,14 +306,14 @@ fn generate_trait_methods<T: Service>(
             (true, false, false) => {
                 quote! {
                     #method_doc
-                    async fn #name(#self_param, request: tocin::Request<tocin::Streaming<#req_message>>)
+                    async fn #name<'arena>(#self_param, arena: &'arena defiant::Arena, request: tocin::Request<tocin::Streaming<#req_message>>)
                         -> std::result::Result<tocin::Response<#res_message>, tocin::Status>;
                 }
             }
             (false, true, true) => {
                 quote! {
                     #method_doc
-                    async fn #name(#self_param, request: tocin::Request<#req_message>)
+                    async fn #name<'arena>(#self_param, arena: &'arena defiant::Arena, request: tocin::Request<#req_message>)
                         -> std::result::Result<tocin::Response<BoxStream<#res_message>>, tocin::Status> {
                         Err(tocin::Status::unimplemented("Not yet implemented"))
                     }
@@ -330,14 +331,14 @@ fn generate_trait_methods<T: Service>(
                     type #stream: tocin::codegen::tokio_stream::Stream<Item = std::result::Result<#res_message, tocin::Status>> + std::marker::Send + 'static;
 
                     #method_doc
-                    async fn #name(#self_param, request: tocin::Request<#req_message>)
+                    async fn #name<'arena>(#self_param, arena: &'arena defiant::Arena, request: tocin::Request<#req_message>)
                         -> std::result::Result<tocin::Response<Self::#stream>, tocin::Status>;
                 }
             }
             (true, true, true) => {
                 quote! {
                     #method_doc
-                    async fn #name(#self_param, request: tocin::Request<tocin::Streaming<#req_message>>)
+                    async fn #name<'arena>(#self_param, arena: &'arena defiant::Arena, request: tocin::Request<tocin::Streaming<#req_message>>)
                         -> std::result::Result<tocin::Response<BoxStream<#res_message>>, tocin::Status> {
                         Err(tocin::Status::unimplemented("Not yet implemented"))
                     }
@@ -355,7 +356,7 @@ fn generate_trait_methods<T: Service>(
                     type #stream: tocin::codegen::tokio_stream::Stream<Item = std::result::Result<#res_message, tocin::Status>> + std::marker::Send + 'static;
 
                     #method_doc
-                    async fn #name(#self_param, request: tocin::Request<tocin::Streaming<#req_message>>)
+                    async fn #name<'arena>(#self_param, arena: &'arena defiant::Arena, request: tocin::Request<tocin::Streaming<#req_message>>)
                         -> std::result::Result<tocin::Response<Self::#stream>, tocin::Status>;
                 }
             }
@@ -471,14 +472,14 @@ fn generate_unary<T: Method>(
         #[allow(non_camel_case_types)]
         struct #service_ident<T: #server_trait >(pub Arc<T>);
 
-        impl<T: #server_trait> tocin::server::UnaryService<#request> for #service_ident<T> {
+        impl<'arena, T: #server_trait> tocin::server::UnaryService<'arena, #request> for #service_ident<T> {
             type Response = #response;
-            type Future = BoxFuture<tocin::Response<Self::Response>, tocin::Status>;
+            type Future = BoxFuture<'arena, tocin::Response<Self::Response>, tocin::Status>;
 
-            fn call(&mut self, request: tocin::Request<#request>) -> Self::Future {
+            fn call(&mut self, arena: &'arena defiant::Arena, request: tocin::Request<#request>) -> Self::Future {
                 let inner = Arc::clone(&self.0);
                 let fut = async move {
-                    <T as #server_trait>::#method_ident(#inner_arg, request).await
+                    <T as #server_trait>::#method_ident(#inner_arg, arena, request).await
                 };
                 Box::pin(fut)
             }
@@ -490,7 +491,7 @@ fn generate_unary<T: Method>(
         let max_encoding_message_size = self.max_encoding_message_size;
         let inner = self.inner.clone();
 
-        let mut method = #service_ident(inner);
+        let method = #service_ident(inner);
         let codec = #codec_name::default();
 
         let mut grpc = tocin::server::Grpc::new(codec, arena)
@@ -554,7 +555,7 @@ fn generate_server_streaming<T: Method>(
         let max_encoding_message_size = self.max_encoding_message_size;
         let inner = self.inner.clone();
 
-        let mut method = #service_ident(inner);
+        let method = #service_ident(inner);
         let codec = #codec_name::default();
 
         let mut grpc = tocin::server::Grpc::new(codec, arena)
@@ -609,7 +610,7 @@ fn generate_client_streaming<T: Method>(
         let max_encoding_message_size = self.max_encoding_message_size;
         let inner = self.inner.clone();
 
-        let mut method = #service_ident(inner);
+        let method = #service_ident(inner);
         let codec = #codec_name::default();
 
         let mut grpc = tocin::server::Grpc::new(codec, arena)
@@ -674,7 +675,7 @@ fn generate_streaming<T: Method>(
         let max_encoding_message_size = self.max_encoding_message_size;
         let inner = self.inner.clone();
 
-        let mut method = #service_ident(inner);
+        let method = #service_ident(inner);
         let codec = #codec_name::default();
 
         let mut grpc = tocin::server::Grpc::new(codec, arena)

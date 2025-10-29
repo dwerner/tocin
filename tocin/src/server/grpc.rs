@@ -221,7 +221,7 @@ where
         mut respond: monoio_http::h2::server::SendResponse<bytes::Bytes>,
     ) -> Result<(), Status>
     where
-        S: UnaryService<<T::Decoder as Decoder<'arena>>::Item, Response = T::Encode>,
+        S: UnaryService<'arena, <T::Decoder as Decoder<'arena>>::Item, Response = T::Encode>,
     {
         let accept_encoding = CompressionEncoding::from_accept_encoding_header(
             req.headers(),
@@ -236,7 +236,7 @@ where
         };
 
         let response = service
-            .call(request)
+            .call(self.arena, request)
             .await
             .map(|r| r.map(|m| futures_util::stream::once(futures_util::future::ready(Ok(m)))));
 

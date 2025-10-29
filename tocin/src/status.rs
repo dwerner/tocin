@@ -51,7 +51,7 @@ struct StatusInner {
     /// or by `Status` fields above, they will be ignored.
     metadata: MetadataMap,
     /// Optional underlying error.
-    source: Option<Arc<dyn Error + Send + Sync + 'static>>,
+    source: Option<Arc<dyn Error + 'static>>,
 }
 
 impl StatusInner {
@@ -317,7 +317,7 @@ impl Status {
     }
 
     pub(crate) fn from_error_generic(
-        err: impl Into<Box<dyn Error + Send + Sync + 'static>>,
+        err: impl Into<Box<dyn Error + 'static>>,
     ) -> Status {
         Self::from_error(err.into())
     }
@@ -326,7 +326,7 @@ impl Status {
     ///
     /// Inspects the error source chain for recognizable errors, including statuses, HTTP2, and
     /// hyper, and attempts to maps them to a `Status`, or else returns an Unknown `Status`.
-    pub fn from_error(err: Box<dyn Error + Send + Sync + 'static>) -> Status {
+    pub fn from_error(err: Box<dyn Error + 'static>) -> Status {
         Status::try_from_error(err).unwrap_or_else(|err| {
             let mut status = Status::new(Code::Unknown, err.to_string());
             status.0.source = Some(err.into());
@@ -342,8 +342,8 @@ impl Status {
     /// This function does not provide any stability guarantees around how it will downcast errors into
     /// status codes.
     pub fn try_from_error(
-        err: Box<dyn Error + Send + Sync + 'static>,
-    ) -> Result<Status, Box<dyn Error + Send + Sync + 'static>> {
+        err: Box<dyn Error + 'static>,
+    ) -> Result<Status, Box<dyn Error + 'static>> {
         let err = match err.downcast::<Status>() {
             Ok(status) => {
                 return Ok(*status);
@@ -423,9 +423,9 @@ impl Status {
     #[allow(dead_code)]
     pub(crate) fn map_error<E>(err: E) -> Status
     where
-        E: Into<Box<dyn Error + Send + Sync>>,
+        E: Into<Box<dyn Error>>,
     {
-        let err: Box<dyn Error + Send + Sync> = err.into();
+        let err: Box<dyn Error> = err.into();
         Status::from_error(err)
     }
 
@@ -502,7 +502,8 @@ impl Status {
         &mut self.0.metadata
     }
 
-    pub(crate) fn to_header_map(&self) -> Result<HeaderMap, Self> {
+    #[doc(hidden)]
+    pub fn to_header_map(&self) -> Result<HeaderMap, Self> {
         let mut header_map = HeaderMap::with_capacity(3 + self.0.metadata.len());
         self.add_header(&mut header_map)?;
         Ok(header_map)
@@ -565,7 +566,7 @@ impl Status {
     }
 
     /// Add a source error to this status.
-    pub fn set_source(&mut self, source: Arc<dyn Error + Send + Sync + 'static>) -> &mut Status {
+    pub fn set_source(&mut self, source: Arc<dyn Error + 'static>) -> &mut Status {
         self.0.source = Some(source);
         self
     }
@@ -577,7 +578,9 @@ impl Status {
             .headers_mut()
             .insert(http::header::CONTENT_TYPE, GRPC_CONTENT_TYPE);
         self.add_header(response.headers_mut()).unwrap();
-        response.extensions_mut().insert(self);
+        // Note: We don't insert Status into extensions in tocin because Status is !Send + !Sync
+        // for monoio's thread-per-core model, but http::Extensions requires Send + Sync
+        // response.extensions_mut().insert(self);
         response
     }
 
@@ -1036,7 +1039,7 @@ impl std::error::Error for TimeoutExpired {}
 /// Wrapper type to indicate that an error occurs during the connection
 /// process, so that the appropriate gRPC Status can be inferred.
 #[derive(Debug)]
-pub struct ConnectError(pub Box<dyn std::error::Error + Send + Sync>);
+pub struct ConnectError(pub Box<dyn std::error::Error>);
 
 impl fmt::Display for ConnectError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {

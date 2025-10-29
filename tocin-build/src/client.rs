@@ -69,8 +69,8 @@ pub(crate) fn generate_internal<T: Service>(
             where
                 T: tocin::client::GrpcService<tocin::body::Body>,
                 T::Error: Into<StdError>,
-                T::ResponseBody: Body<Data = Bytes> + std::marker::Send  + 'static,
-                <T::ResponseBody as Body>::Error: Into<StdError> + std::marker::Send,
+                T::ResponseBody: Body<Data = Bytes> + 'static,
+                <T::ResponseBody as Body>::Error: Into<StdError>,
             {
                 pub fn new(inner: T) -> Self {
                     let inner = tocin::client::Grpc::new(inner);
@@ -82,18 +82,8 @@ pub(crate) fn generate_internal<T: Service>(
                     Self { inner }
                 }
 
-                pub fn with_interceptor<F>(inner: T, interceptor: F) -> #service_ident<InterceptedService<T, F>>
-                where
-                    F: tocin::service::Interceptor,
-                    T::ResponseBody: Default,
-                    T: tocin::codegen::Service<
-                        http::Request<tocin::body::Body>,
-                        Response = http::Response<<T as tocin::client::GrpcService<tocin::body::Body>>::ResponseBody>
-                    >,
-                    <T as tocin::codegen::Service<http::Request<tocin::body::Body>>>::Error: Into<StdError> + std::marker::Send + std::marker::Sync,
-                {
-                    #service_ident::new(InterceptedService::new(inner, interceptor))
-                }
+                // Note: with_interceptor is not supported in tocin due to monoio's !Send constraint
+                // Interceptors would require tower::Service which expects Send futures
 
                 /// Compress requests with the given encoding.
                 ///
