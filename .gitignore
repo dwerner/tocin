@@ -3,3 +3,4 @@ target/
 Cargo.lock
 tags
 commit-changes.sh
+context-snapshot.yaml
