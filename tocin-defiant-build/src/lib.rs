@@ -222,15 +222,26 @@ impl<'arena> tocin_build::Method for TonicBuildMethod<'arena> {
                 || self.prost_method.input_type.starts_with("crate::")
             {
                 // This is an extern type, use it directly
-                self.prost_method.input_type.parse::<TokenStream>().unwrap()
+                if self.prost_method.input_has_arena {
+                    let type_with_lifetime = format!("{}<'arena>", self.prost_method.input_type);
+                    type_with_lifetime.parse::<TokenStream>().unwrap()
+                } else {
+                    self.prost_method.input_type.parse::<TokenStream>().unwrap()
+                }
             } else {
                 // Replace dots with double colons for the type name
                 let rust_type = self.prost_method.input_type.replace('.', "::");
                 // Remove leading :: if present
                 let rust_type = rust_type.trim_start_matches("::");
-                syn::parse_str::<syn::Path>(&format!("{proto_path}::{rust_type}"))
-                    .unwrap()
-                    .to_token_stream()
+                if self.prost_method.input_has_arena {
+                    syn::parse_str::<syn::Path>(&format!("{proto_path}::{rust_type}<'arena>"))
+                        .unwrap()
+                        .to_token_stream()
+                } else {
+                    syn::parse_str::<syn::Path>(&format!("{proto_path}::{rust_type}"))
+                        .unwrap()
+                        .to_token_stream()
+                }
             }
         };
 
@@ -267,18 +278,26 @@ impl<'arena> tocin_build::Method for TonicBuildMethod<'arena> {
                     || self.prost_method.output_type.starts_with("crate::")
                 {
                     // This is an extern type, use it directly
-                    self.prost_method
-                        .output_type
-                        .parse::<TokenStream>()
-                        .unwrap()
+                    if self.prost_method.output_has_arena {
+                        let type_with_lifetime = format!("{}<'arena>", self.prost_method.output_type);
+                        type_with_lifetime.parse::<TokenStream>().unwrap()
+                    } else {
+                        self.prost_method.output_type.parse::<TokenStream>().unwrap()
+                    }
                 } else {
                     // Replace dots with double colons for the type name
                     let rust_type = self.prost_method.output_type.replace('.', "::");
                     // Remove leading :: if present
                     let rust_type = rust_type.trim_start_matches("::");
-                    syn::parse_str::<syn::Path>(&format!("{proto_path}::{rust_type}"))
-                        .unwrap()
-                        .to_token_stream()
+                    if self.prost_method.output_has_arena {
+                        syn::parse_str::<syn::Path>(&format!("{proto_path}::{rust_type}<'arena>"))
+                            .unwrap()
+                            .to_token_stream()
+                    } else {
+                        syn::parse_str::<syn::Path>(&format!("{proto_path}::{rust_type}"))
+                            .unwrap()
+                            .to_token_stream()
+                    }
                 }
             };
 
