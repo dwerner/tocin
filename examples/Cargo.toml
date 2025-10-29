@@ -253,32 +253,32 @@ path = "src/codec_buffers/client.rs"
 
 
 [features]
-gcp = ["dep:prost-types", "tocin/tls-ring"]
-routeguide = ["dep:async-stream", "dep:tokio-stream", "dep:rand", "dep:serde", "dep:serde_json"]
+gcp = ["dep:defiant-types", "tocin/tls"]
+routeguide = ["dep:async-stream", "dep:rand", "dep:serde", "dep:serde_json"]
 reflection = ["dep:tocin-reflection"]
-autoreload = ["dep:tokio-stream", "tokio-stream?/net", "dep:listenfd"]
+autoreload = ["dep:listenfd"]
 health = ["dep:tocin-health"]
-grpc-web = ["dep:tocin-web", "dep:bytes", "dep:http", "dep:hyper", "dep:hyper-util", "dep:tracing-subscriber", "dep:tower", "dep:tower-http", "tower-http?/cors"]
+grpc-web = ["dep:tocin-web", "dep:bytes", "dep:http", "dep:monoio-http", "dep:tracing-subscriber", "dep:tower", "dep:tower-http", "tower-http?/cors"]
 tracing = ["dep:tracing", "dep:tracing-subscriber"]
-uds = ["dep:tokio-stream", "tokio-stream?/net", "dep:tower", "dep:hyper", "dep:hyper-util"]
-streaming = ["dep:tokio-stream", "dep:h2"]
-mock = ["dep:tokio-stream", "dep:tower", "dep:hyper-util"]
+uds = ["dep:tower", "dep:monoio-http"]
+streaming = ["dep:monoio-http"]
+mock = ["dep:tower", "dep:monoio-http"]
 json-codec = ["dep:serde", "dep:serde_json", "dep:bytes"]
 compression = ["tocin/gzip"]
-tls = ["tocin/tls-ring"]
-tls-rustls = ["dep:http", "dep:hyper", "dep:hyper-util", "dep:hyper-rustls", "dep:tower", "tower-http/util", "tower-http/add-extension", "dep:tokio-rustls"]
-tls-client-auth = ["tocin/tls-ring"]
+tls = ["tocin/tls"]
+tls-rustls = ["dep:http", "dep:monoio-http", "dep:tower", "tower-http/util", "tower-http/add-extension"]
+tls-client-auth = ["tocin/tls"]
 types = ["dep:tocin-types"]
-h2c = ["dep:hyper", "dep:tower", "dep:http", "dep:hyper-util"]
-cancellation = ["dep:tokio-util"]
+h2c = ["dep:monoio-http", "dep:tower", "dep:http"]
+cancellation = []
 
-full = ["gcp", "routeguide", "reflection", "autoreload", "health", "grpc-web", "tracing", "uds", "streaming", "mock", "json-codec", "compression", "tls", "tls-rustls", "tls-client-auth", "types", "cancellation", "h2c"]
-default = ["full"]
+full = []
+default = []
 
 [dependencies]
 # Common dependencies
-tokio = { version = "1.0", features = ["rt-multi-thread", "macros"] }
-prost = "0.14"
+monoio = { workspace = true, features = ["macros"] }
+defiant = { workspace = true }
 tocin = { path = "../tocin" }
 tocin-defiant = { path = "../tocin-defiant" }
 # Optional dependencies
@@ -287,23 +287,17 @@ tocin-health = { path = "../tocin-health", optional = true }
 tocin-reflection = { path = "../tocin-reflection", optional = true }
 tocin-types = { path = "../tocin-types", optional = true }
 async-stream = { version = "0.3", optional = true }
-tokio-stream = { version = "0.1", optional = true }
-tokio-util = { version = "0.7.8", optional = true }
 tower = { version = "0.5", optional = true }
 rand = { version = "0.9", optional = true }
 serde = { version = "1.0", features = ["derive"], optional = true }
 serde_json = { version = "1.0", optional = true }
 tracing = { version = "0.1.16", optional = true }
 tracing-subscriber = { version = "0.3", features = ["tracing-log", "fmt"], optional = true }
-prost-types = { version = "0.14", optional = true }
+defiant-types = { workspace = true, optional = true }
 http = { version = "1", optional = true }
-hyper = { version = "1", optional = true }
-hyper-util = { version = "0.1.4", optional = true }
+monoio-http = { version = "0.3", optional = true }
 listenfd = { version = "1.0", optional = true }
 bytes = { version = "1", optional = true }
-h2 = { version = "0.4", optional = true }
-tokio-rustls = { version = "0.26.1", optional = true, features = ["ring", "tls12"], default-features = false }
-hyper-rustls = { version = "0.27.0", features = ["http2", "ring", "tls12"], optional = true, default-features = false }
 tower-http = { version = "0.6", optional = true }
 
 [build-dependencies]

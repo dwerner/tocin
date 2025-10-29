@@ -11,7 +11,7 @@ members = [
   "tocin-defiant-build",
   # "tocin-web",  # Depends on Body::new, not yet updated
   # Temporarily disabled during monoio migration:
-  # "examples",
+  "examples",
   # "codegen",
   # "grpc",
   # "interop",
@@ -40,6 +40,7 @@ monoio-rustls = { version = "0.1" }
 
 # Arena-based protobuf
 defiant = { path = "../defiant/defiant" }
+defiant-types = { path = "../defiant/defiant-types" }
 
 # Common dependencies
 bytes = "1.0"

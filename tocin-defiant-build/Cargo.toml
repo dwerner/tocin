@@ -19,8 +19,8 @@ cleanup-markdown = ["defiant-build/cleanup-markdown"]
 [dependencies]
 tocin-build = { version = "0.14.0", path = "../tocin-build", default-features = false }
 defiant-build = { path = "../../defiant/defiant-build" }
-defiant-types = { path = "../../defiant/defiant-types" }
 defiant = { path = "../../defiant/defiant" }
+defiant-types = { path = "../../defiant/defiant-types" }
 prettyplease = { version = "0.2" }
 proc-macro2 = "1.0"
 quote = "1.0"
