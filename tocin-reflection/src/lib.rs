@@ -7,6 +7,9 @@
 #![doc(test(no_crate_inject, attr(deny(rust_2018_idioms))))]
 #![cfg_attr(docsrs, feature(doc_auto_cfg))]
 
+#[doc(hidden)]
+pub mod prost_codec;
+
 mod generated {
     #![allow(unreachable_pub)]
     #![allow(missing_docs)]

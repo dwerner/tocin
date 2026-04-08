@@ -6,7 +6,7 @@ members = [
   # "tocin-protobuf",  # Only needed for Google protobuf interop, not core tocin
   # "tocin-protobuf-build",
   "tocin-types",
-  # "tocin-reflection",  # Depends on tower Service, not yet updated
+  "tocin-reflection",
   "tocin-defiant",
   "tocin-defiant-build",
   # "tocin-web",  # Depends on Body::new, not yet updated

@@ -144,121 +144,6 @@ pub struct ErrorResponse {
     #[prost(string, tag = "2")]
     pub error_message: ::prost::alloc::string::String,
 }
-/// Generated client implementations.
-pub mod server_reflection_client {
-    #![allow(
-        unused_variables,
-        dead_code,
-        missing_docs,
-        clippy::wildcard_imports,
-        clippy::let_unit_value,
-    )]
-    use tocin::codegen::*;
-    use tocin::codegen::http::Uri;
-    #[derive(Debug, Clone)]
-    pub struct ServerReflectionClient<T> {
-        inner: tocin::client::Grpc<T>,
-    }
-    impl<T> ServerReflectionClient<T>
-    where
-        T: tocin::client::GrpcService<tocin::body::Body>,
-        T::Error: Into<StdError>,
-        T::ResponseBody: Body<Data = Bytes> + std::marker::Send + 'static,
-        <T::ResponseBody as Body>::Error: Into<StdError> + std::marker::Send,
-    {
-        pub fn new(inner: T) -> Self {
-            let inner = tocin::client::Grpc::new(inner);
-            Self { inner }
-        }
-        pub fn with_origin(inner: T, origin: Uri) -> Self {
-            let inner = tocin::client::Grpc::with_origin(inner, origin);
-            Self { inner }
-        }
-        pub fn with_interceptor<F>(
-            inner: T,
-            interceptor: F,
-        ) -> ServerReflectionClient<InterceptedService<T, F>>
-        where
-            F: tocin::service::Interceptor,
-            T::ResponseBody: Default,
-            T: tocin::codegen::Service<
-                http::Request<tocin::body::Body>,
-                Response = http::Response<
-                    <T as tocin::client::GrpcService<tocin::body::Body>>::ResponseBody,
-                >,
-            >,
-            <T as tocin::codegen::Service<
-                http::Request<tocin::body::Body>,
-            >>::Error: Into<StdError> + std::marker::Send + std::marker::Sync,
-        {
-            ServerReflectionClient::new(InterceptedService::new(inner, interceptor))
-        }
-        /// Compress requests with the given encoding.
-        ///
-        /// This requires the server to support it otherwise it might respond with an
-        /// error.
-        #[must_use]
-        pub fn send_compressed(mut self, encoding: CompressionEncoding) -> Self {
-            self.inner = self.inner.send_compressed(encoding);
-            self
-        }
-        /// Enable decompressing responses.
-        #[must_use]
-        pub fn accept_compressed(mut self, encoding: CompressionEncoding) -> Self {
-            self.inner = self.inner.accept_compressed(encoding);
-            self
-        }
-        /// Limits the maximum size of a decoded message.
-        ///
-        /// Default: `4MB`
-        #[must_use]
-        pub fn max_decoding_message_size(mut self, limit: usize) -> Self {
-            self.inner = self.inner.max_decoding_message_size(limit);
-            self
-        }
-        /// Limits the maximum size of an encoded message.
-        ///
-        /// Default: `usize::MAX`
-        #[must_use]
-        pub fn max_encoding_message_size(mut self, limit: usize) -> Self {
-            self.inner = self.inner.max_encoding_message_size(limit);
-            self
-        }
-        /// The reflection service is structured as a bidirectional stream, ensuring
-        /// all related requests go to a single server.
-        pub async fn server_reflection_info(
-            &mut self,
-            request: impl tocin::IntoStreamingRequest<
-                Message = super::ServerReflectionRequest,
-            >,
-        ) -> std::result::Result<
-            tocin::Response<tocin::codec::Streaming<super::ServerReflectionResponse>>,
-            tocin::Status,
-        > {
-            self.inner
-                .ready()
-                .await
-                .map_err(|e| {
-                    tocin::Status::unknown(
-                        format!("Service was not ready: {}", e.into()),
-                    )
-                })?;
-            let codec = tocin_defiant::ProstCodec::default();
-            let path = http::uri::PathAndQuery::from_static(
-                "/grpc.reflection.v1.ServerReflection/ServerReflectionInfo",
-            );
-            let mut req = request.into_streaming_request();
-            req.extensions_mut()
-                .insert(
-                    GrpcMethod::new(
-                        "grpc.reflection.v1.ServerReflection",
-                        "ServerReflectionInfo",
-                    ),
-                );
-            self.inner.streaming(req, path, codec).await
-        }
-    }
-}
 /// Generated server implementations.
 pub mod server_reflection_server {
     #![allow(
@@ -270,22 +155,22 @@ pub mod server_reflection_server {
     )]
     use tocin::codegen::*;
     /// Generated trait containing gRPC methods that should be implemented for use with ServerReflectionServer.
-    #[async_trait]
-    pub trait ServerReflection: std::marker::Send + std::marker::Sync + 'static {
+    #[async_trait(?Send)]
+    pub trait ServerReflection: 'static {
         /// Server streaming response type for the ServerReflectionInfo method.
-        type ServerReflectionInfoStream: tocin::codegen::tokio_stream::Stream<
+        type ServerReflectionInfoStream: tocin::codegen::Stream<
                 Item = std::result::Result<
                     super::ServerReflectionResponse,
                     tocin::Status,
                 >,
             >
-            + std::marker::Send
             + 'static;
         /// The reflection service is structured as a bidirectional stream, ensuring
         /// all related requests go to a single server.
-        async fn server_reflection_info(
+        async fn server_reflection_info<'arena>(
             &self,
-            request: tocin::Request<tocin::Streaming<super::ServerReflectionRequest>>,
+            arena: &'arena defiant::Arena,
+            request: tocin::Request<tocin::Streaming<'arena, crate::prost_codec::ProstStdDecoder<super::ServerReflectionRequest>>>,
         ) -> std::result::Result<
             tocin::Response<Self::ServerReflectionInfoStream>,
             tocin::Status,
@@ -311,15 +196,6 @@ pub mod server_reflection_server {
                 max_decoding_message_size: None,
                 max_encoding_message_size: None,
             }
-        }
-        pub fn with_interceptor<F>(
-            inner: T,
-            interceptor: F,
-        ) -> InterceptedService<Self, F>
-        where
-            F: tocin::service::Interceptor,
-        {
-            InterceptedService::new(Self::new(inner), interceptor)
         }
         /// Enable decompressing requests with the given encoding.
         #[must_use]
@@ -350,62 +226,68 @@ pub mod server_reflection_server {
             self
         }
     }
-    impl<T, B> tocin::codegen::Service<http::Request<B>> for ServerReflectionServer<T>
+    impl<T> GrpcService for ServerReflectionServer<T>
     where
         T: ServerReflection,
-        B: Body + std::marker::Send + 'static,
-        B::Error: Into<StdError> + std::marker::Send + 'static,
     {
-        type Response = http::Response<tocin::body::Body>;
-        type Error = std::convert::Infallible;
-        type Future = BoxFuture<Self::Response, Self::Error>;
-        fn poll_ready(
-            &mut self,
-            _cx: &mut Context<'_>,
-        ) -> Poll<std::result::Result<(), Self::Error>> {
-            Poll::Ready(Ok(()))
-        }
-        fn call(&mut self, req: http::Request<B>) -> Self::Future {
-            match req.uri().path() {
-                "/grpc.reflection.v1.ServerReflection/ServerReflectionInfo" => {
-                    #[allow(non_camel_case_types)]
-                    struct ServerReflectionInfoSvc<T: ServerReflection>(pub Arc<T>);
-                    impl<
-                        T: ServerReflection,
-                    > tocin::server::StreamingService<super::ServerReflectionRequest>
-                    for ServerReflectionInfoSvc<T> {
-                        type Response = super::ServerReflectionResponse;
-                        type ResponseStream = T::ServerReflectionInfoStream;
-                        type Future = BoxFuture<
-                            tocin::Response<Self::ResponseStream>,
-                            tocin::Status,
-                        >;
-                        fn call(
-                            &mut self,
-                            request: tocin::Request<
-                                tocin::Streaming<super::ServerReflectionRequest>,
-                            >,
-                        ) -> Self::Future {
-                            let inner = Arc::clone(&self.0);
-                            let fut = async move {
-                                <T as ServerReflection>::server_reflection_info(
-                                        &inner,
-                                        request,
-                                    )
-                                    .await
-                            };
-                            Box::pin(fut)
+        type CallFuture<'arena> = std::pin::Pin<
+            Box<dyn std::future::Future<Output = Result<(), tocin::Status>> + 'arena>,
+        >
+        where
+            Self: 'arena;
+        fn call<'arena>(
+            &'arena mut self,
+            arena: &'arena defiant::Arena,
+            req: http::Request<h2::RecvStream>,
+            mut respond: h2::server::SendResponse<Bytes>,
+        ) -> Self::CallFuture<'arena> {
+            Box::pin(async move {
+                match req.uri().path() {
+                    "/grpc.reflection.v1.ServerReflection/ServerReflectionInfo" => {
+                        #[allow(non_camel_case_types)]
+                        struct ServerReflectionInfoSvc<T: ServerReflection>(pub Arc<T>);
+                        impl<
+                            'arena,
+                            T: ServerReflection,
+                        > tocin::server::StreamingService<
+                            'arena,
+                            crate::prost_codec::ProstStdDecoder<super::ServerReflectionRequest>,
+                        > for ServerReflectionInfoSvc<T> {
+                            type Response = super::ServerReflectionResponse;
+                            type ResponseStream = T::ServerReflectionInfoStream;
+                            type Future = BoxFuture<
+                                'arena,
+                                tocin::Response<Self::ResponseStream>,
+                                tocin::Status,
+                            >;
+                            fn call(
+                                &mut self,
+                                arena: &'arena defiant::Arena,
+                                request: tocin::Request<
+                                    tocin::Streaming<'arena, crate::prost_codec::ProstStdDecoder<super::ServerReflectionRequest>>,
+                                >,
+                            ) -> Self::Future {
+                                let inner = Arc::clone(&self.0);
+                                let fut = async move {
+                                    <T as ServerReflection>::server_reflection_info(
+                                            &inner,
+                                            arena,
+                                            request,
+                                        )
+                                        .await
+                                };
+                                Box::pin(fut)
+                            }
                         }
-                    }
-                    let accept_compression_encodings = self.accept_compression_encodings;
-                    let send_compression_encodings = self.send_compression_encodings;
-                    let max_decoding_message_size = self.max_decoding_message_size;
-                    let max_encoding_message_size = self.max_encoding_message_size;
-                    let inner = self.inner.clone();
-                    let fut = async move {
+                        let accept_compression_encodings = self
+                            .accept_compression_encodings;
+                        let send_compression_encodings = self.send_compression_encodings;
+                        let max_decoding_message_size = self.max_decoding_message_size;
+                        let max_encoding_message_size = self.max_encoding_message_size;
+                        let inner = self.inner.clone();
                         let method = ServerReflectionInfoSvc(inner);
-                        let codec = tocin_defiant::ProstCodec::default();
-                        let mut grpc = tocin::server::Grpc::new(codec)
+                        let codec = crate::prost_codec::ProstStdCodec::<super::ServerReflectionResponse, super::ServerReflectionRequest>::default();
+                        let mut grpc = tocin::server::Grpc::new(codec, arena)
                             .apply_compression_config(
                                 accept_compression_encodings,
                                 send_compression_encodings,
@@ -414,31 +296,38 @@ pub mod server_reflection_server {
                                 max_decoding_message_size,
                                 max_encoding_message_size,
                             );
-                        let res = grpc.streaming(method, req).await;
-                        Ok(res)
-                    };
-                    Box::pin(fut)
-                }
-                _ => {
-                    Box::pin(async move {
-                        let mut response = http::Response::new(
-                            tocin::body::Body::default(),
+                        grpc.streaming(method, req, respond).await?;
+                        Ok(())
+                    }
+                    _ => {
+                        let status = tocin::Status::unimplemented(
+                            format!("Unknown method {}", req.uri().path()),
                         );
-                        let headers = response.headers_mut();
-                        headers
-                            .insert(
-                                tocin::Status::GRPC_STATUS,
-                                (tocin::Code::Unimplemented as i32).into(),
-                            );
-                        headers
-                            .insert(
+                        let response = http::Response::builder()
+                            .status(http::StatusCode::OK)
+                            .header(
                                 http::header::CONTENT_TYPE,
                                 tocin::metadata::GRPC_CONTENT_TYPE,
-                            );
-                        Ok(response)
-                    })
+                            )
+                            .body(())
+                            .map_err(|e| tocin::Status::internal(
+                                format!("Failed to build error response: {}", e),
+                            ))?;
+                        let mut send_stream = respond
+                            .send_response(response, false)
+                            .map_err(|e| tocin::Status::internal(
+                                format!("h2 error: {}", e),
+                            ))?;
+                        let trailers = status.to_header_map()?;
+                        send_stream
+                            .send_trailers(trailers)
+                            .map_err(|e| tocin::Status::internal(
+                                format!("h2 error: {}", e),
+                            ))?;
+                        Ok(())
+                    }
                 }
-            }
+            })
         }
     }
     impl<T> Clone for ServerReflectionServer<T> {
