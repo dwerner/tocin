@@ -9,7 +9,7 @@ members = [
   "tocin-reflection",
   "tocin-defiant",
   "tocin-defiant-build",
-  # "tocin-web",  # Depends on Body::new, not yet updated
+  # "tocin-web",  # Removed: not appropriate for perf-oriented thread-per-core servers
   # Temporarily disabled during monoio migration:
   "examples",
   # "codegen",

@@ -171,16 +171,6 @@ path = "src/mock/mock.rs"
 required-features = ["mock"]
 
 [[bin]]
-name = "grpc-web-server"
-path = "src/grpc-web/server.rs"
-required-features = ["grpc-web"]
-
-[[bin]]
-name = "grpc-web-client"
-path = "src/grpc-web/client.rs"
-required-features = ["grpc-web"]
-
-[[bin]]
 name = "streaming-client"
 path = "src/streaming/client.rs"
 required-features = ["streaming"]
@@ -258,7 +248,7 @@ routeguide = ["dep:async-stream", "dep:rand", "dep:serde", "dep:serde_json"]
 reflection = ["dep:tocin-reflection"]
 autoreload = ["dep:listenfd"]
 health = ["dep:tocin-health"]
-grpc-web = ["dep:tocin-web", "dep:bytes", "dep:http", "dep:monoio-http", "dep:tracing-subscriber", "dep:tower", "dep:tower-http", "tower-http?/cors"]
+# grpc-web removed: not appropriate for perf-oriented thread-per-core servers
 tracing = ["dep:tracing", "dep:tracing-subscriber"]
 uds = ["dep:tower", "dep:monoio-http"]
 streaming = ["dep:monoio-http"]
@@ -282,7 +272,7 @@ defiant = { workspace = true }
 tocin = { path = "../tocin" }
 tocin-defiant = { path = "../tocin-defiant" }
 # Optional dependencies
-tocin-web = { path = "../tocin-web", optional = true }
+# tocin-web removed
 tocin-health = { path = "../tocin-health", optional = true }
 tocin-reflection = { path = "../tocin-reflection", optional = true }
 tocin-types = { path = "../tocin-types", optional = true }
