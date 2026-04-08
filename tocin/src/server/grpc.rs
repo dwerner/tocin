@@ -274,7 +274,7 @@ where
             }
         };
 
-        let response = service.call(request).await;
+        let response = service.call(self.arena, request).await;
 
         self.send_response(
             respond,
@@ -311,7 +311,7 @@ where
         };
 
         let response = service
-            .call(request)
+            .call(self.arena, request)
             .await
             .map(|r| r.map(|m| futures_util::stream::once(futures_util::future::ready(Ok(m)))));
 
@@ -349,7 +349,7 @@ where
             }
         };
 
-        let response = service.call(request).await;
+        let response = service.call(self.arena, request).await;
 
         self.send_response(
             respond,

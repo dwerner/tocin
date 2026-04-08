@@ -69,10 +69,9 @@ pub mod health_server {
             tocin::Status,
         >;
         /// Server streaming response type for the Watch method.
-        type WatchStream: tocin::codegen::tokio_stream::Stream<
+        type WatchStream: tocin::codegen::Stream<
                 Item = std::result::Result<super::HealthCheckResponse, tocin::Status>,
             >
-            + std::marker::Send
             + 'static;
         /// Performs a watch for the serving status of the requested service.
         /// The server will immediately send back a message indicating the current
@@ -214,23 +213,27 @@ pub mod health_server {
                         #[allow(non_camel_case_types)]
                         struct WatchSvc<T: Health>(pub Arc<T>);
                         impl<
+                            'arena,
                             T: Health,
                         > tocin::server::ServerStreamingService<
+                            'arena,
                             super::HealthCheckRequest<'arena>,
                         > for WatchSvc<T> {
                             type Response = super::HealthCheckResponse;
                             type ResponseStream = T::WatchStream;
                             type Future = BoxFuture<
+                                'arena,
                                 tocin::Response<Self::ResponseStream>,
                                 tocin::Status,
                             >;
                             fn call(
                                 &mut self,
+                                arena: &'arena defiant::Arena,
                                 request: tocin::Request<super::HealthCheckRequest<'arena>>,
                             ) -> Self::Future {
                                 let inner = Arc::clone(&self.0);
                                 let fut = async move {
-                                    <T as Health>::watch(&inner, request).await
+                                    <T as Health>::watch(&inner, arena, request).await
                                 };
                                 Box::pin(fut)
                             }

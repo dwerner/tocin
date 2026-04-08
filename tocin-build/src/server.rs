@@ -328,7 +328,7 @@ fn generate_trait_methods<T: Service>(
 
                 quote! {
                     #stream_doc
-                    type #stream: tocin::codegen::tokio_stream::Stream<Item = std::result::Result<#res_message, tocin::Status>> + std::marker::Send + 'static;
+                    type #stream: tocin::codegen::Stream<Item = std::result::Result<#res_message, tocin::Status>> + 'static;
 
                     #method_doc
                     async fn #name<'arena>(#self_param, arena: &'arena defiant::Arena, request: tocin::Request<#req_message>)
@@ -353,7 +353,7 @@ fn generate_trait_methods<T: Service>(
 
                 quote! {
                     #stream_doc
-                    type #stream: tocin::codegen::tokio_stream::Stream<Item = std::result::Result<#res_message, tocin::Status>> + std::marker::Send + 'static;
+                    type #stream: tocin::codegen::Stream<Item = std::result::Result<#res_message, tocin::Status>> + 'static;
 
                     #method_doc
                     async fn #name<'arena>(#self_param, arena: &'arena defiant::Arena, request: tocin::Request<tocin::Streaming<#req_message>>)
@@ -535,15 +535,15 @@ fn generate_server_streaming<T: Method>(
         #[allow(non_camel_case_types)]
         struct #service_ident<T: #server_trait >(pub Arc<T>);
 
-        impl<T: #server_trait> tocin::server::ServerStreamingService<#request> for #service_ident<T> {
+        impl<'arena, T: #server_trait> tocin::server::ServerStreamingService<'arena, #request> for #service_ident<T> {
             type Response = #response;
             #response_stream;
-            type Future = BoxFuture<tocin::Response<Self::ResponseStream>, tocin::Status>;
+            type Future = BoxFuture<'arena, tocin::Response<Self::ResponseStream>, tocin::Status>;
 
-            fn call(&mut self, request: tocin::Request<#request>) -> Self::Future {
+            fn call(&mut self, arena: &'arena defiant::Arena, request: tocin::Request<#request>) -> Self::Future {
                 let inner = Arc::clone(&self.0);
                 let fut = async move {
-                    <T as #server_trait>::#method_ident(#inner_arg, request).await
+                    <T as #server_trait>::#method_ident(#inner_arg, arena, request).await
                 };
                 Box::pin(fut)
             }
@@ -590,15 +590,15 @@ fn generate_client_streaming<T: Method>(
         #[allow(non_camel_case_types)]
         struct #service_ident<T: #server_trait >(pub Arc<T>);
 
-        impl<T: #server_trait> tocin::server::ClientStreamingService<#request> for #service_ident<T>
+        impl<'arena, T: #server_trait> tocin::server::ClientStreamingService<'arena, #request> for #service_ident<T>
         {
             type Response = #response;
-            type Future = BoxFuture<tocin::Response<Self::Response>, tocin::Status>;
+            type Future = BoxFuture<'arena, tocin::Response<Self::Response>, tocin::Status>;
 
-            fn call(&mut self, request: tocin::Request<tocin::Streaming<#request>>) -> Self::Future {
+            fn call(&mut self, arena: &'arena defiant::Arena, request: tocin::Request<tocin::Streaming<#request>>) -> Self::Future {
                 let inner = Arc::clone(&self.0);
                 let fut = async move {
-                    <T as #server_trait>::#method_ident(#inner_arg, request).await
+                    <T as #server_trait>::#method_ident(#inner_arg, arena, request).await
                 };
                 Box::pin(fut)
             }
@@ -654,16 +654,16 @@ fn generate_streaming<T: Method>(
         #[allow(non_camel_case_types)]
         struct #service_ident<T: #server_trait>(pub Arc<T>);
 
-        impl<T: #server_trait> tocin::server::StreamingService<#request> for #service_ident<T>
+        impl<'arena, T: #server_trait> tocin::server::StreamingService<'arena, #request> for #service_ident<T>
         {
             type Response = #response;
             #response_stream;
-            type Future = BoxFuture<tocin::Response<Self::ResponseStream>, tocin::Status>;
+            type Future = BoxFuture<'arena, tocin::Response<Self::ResponseStream>, tocin::Status>;
 
-            fn call(&mut self, request: tocin::Request<tocin::Streaming<#request>>) -> Self::Future {
+            fn call(&mut self, arena: &'arena defiant::Arena, request: tocin::Request<tocin::Streaming<#request>>) -> Self::Future {
                 let inner = Arc::clone(&self.0);
                 let fut = async move {
-                    <T as #server_trait>::#method_ident(#inner_arg, request).await
+                    <T as #server_trait>::#method_ident(#inner_arg, arena, request).await
                 };
                 Box::pin(fut)
             }

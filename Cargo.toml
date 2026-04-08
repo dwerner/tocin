@@ -2,7 +2,7 @@
 members = [
   "tocin",
   "tocin-build",
-  # "tocin-health",  # Depends on InterceptedService, not yet updated
+  "tocin-health",  # Re-enabling to test arena lifetime handling
   # "tocin-protobuf",  # Only needed for Google protobuf interop, not core tocin
   # "tocin-protobuf-build",
   "tocin-types",
