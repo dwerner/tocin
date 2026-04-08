@@ -5,12 +5,14 @@ pub mod hello_world {
     tocin::include_proto!("helloworld");
 }
 
-#[tokio::main]
+#[monoio::main(timer_enabled = true)]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let mut client = GreeterClient::connect("http://[::1]:50051").await?;
+    let arena = defiant::Arena::new();
+
+    let mut client = GreeterClient::connect(&arena, "http://[::1]:50051").await?;
 
     let request = tocin::Request::new(HelloRequest {
-        name: "Tonic".into(),
+        name: "Tocin",
     });
 
     let response = client.say_hello(request).await?;

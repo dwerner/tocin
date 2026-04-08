@@ -15,6 +15,10 @@ pub use bytes::Bytes;
 pub use http;
 pub use monoio_http::common::body::Body;
 pub use monoio_http::h2;
+pub use monoio_http;
+
+// Re-export futures types needed by generated client code
+pub use futures_util;
 
 // Re-export transport traits for generated code
 pub use crate::transport::server::{GrpcService, NamedService};

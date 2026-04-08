@@ -59,26 +59,24 @@ pub(crate) fn generate_internal<T: Service>(
             #service_doc
             #(#struct_attributes)*
             #[derive(Debug, Clone)]
-            pub struct #service_ident<T> {
-                inner: tocin::client::Grpc<T>,
+            pub struct #service_ident<'arena, T> {
+                inner: tocin::client::Grpc<'arena, T>,
             }
 
             #connect
 
-            impl<T> #service_ident<T>
+            impl<'arena, T> #service_ident<'arena, T>
             where
-                T: tocin::client::GrpcService<tocin::body::Body>,
+                T: tocin::client::GrpcService<ResponseBody = monoio_http::h2::RecvStream>,
                 T::Error: Into<StdError>,
-                T::ResponseBody: Body<Data = Bytes> + 'static,
-                <T::ResponseBody as Body>::Error: Into<StdError>,
             {
-                pub fn new(inner: T) -> Self {
-                    let inner = tocin::client::Grpc::new(inner);
+                pub fn new(inner: T, arena: &'arena defiant::Arena) -> Self {
+                    let inner = tocin::client::Grpc::new(inner, arena);
                     Self { inner }
                 }
 
-                pub fn with_origin(inner: T, origin: Uri) -> Self {
-                    let inner = tocin::client::Grpc::with_origin(inner, origin);
+                pub fn with_origin(inner: T, arena: &'arena defiant::Arena, origin: Uri) -> Self {
+                    let inner = tocin::client::Grpc::with_origin(inner, arena, origin);
                     Self { inner }
                 }
 
@@ -129,15 +127,16 @@ pub(crate) fn generate_internal<T: Service>(
 #[cfg(feature = "transport")]
 fn generate_connect(service_ident: &syn::Ident, enabled: bool) -> TokenStream {
     let connect_impl = quote! {
-        impl #service_ident<tocin::transport::Channel> {
+        impl<'arena> #service_ident<'arena, tocin::transport::Channel> {
             /// Attempt to create a new client by connecting to a given endpoint.
-            pub async fn connect<D>(dst: D) -> Result<Self, tocin::transport::Error>
+            pub async fn connect<D>(arena: &'arena defiant::Arena, dst: D) -> Result<Self, tocin::transport::Error>
             where
                 D: TryInto<tocin::transport::Endpoint>,
                 D::Error: Into<StdError>,
             {
                 let conn = tocin::transport::Endpoint::new(dst)?.connect().await?;
-                Ok(Self::new(conn))
+                let origin = conn.uri().clone();
+                Ok(Self::with_origin(conn, arena, origin))
             }
         }
     };
@@ -227,9 +226,6 @@ fn generate_unary<T: Service>(
             &mut self,
             request: impl tocin::IntoRequest<#request>,
         ) -> std::result::Result<tocin::Response<#response>, tocin::Status> {
-           self.inner.ready().await.map_err(|e| {
-               tocin::Status::unknown(format!("Service was not ready: {}", e.into()))
-           })?;
            let codec = #codec_name::default();
            let path = http::uri::PathAndQuery::from_static(#path);
            let mut req = request.into_request();
@@ -257,10 +253,7 @@ fn generate_server_streaming<T: Service>(
         pub async fn #ident(
             &mut self,
             request: impl tocin::IntoRequest<#request>,
-        ) -> std::result::Result<tocin::Response<tocin::codec::Streaming<#response>>, tocin::Status> {
-            self.inner.ready().await.map_err(|e| {
-                tocin::Status::unknown(format!("Service was not ready: {}", e.into()))
-            })?;
+        ) -> std::result::Result<tocin::Response<tocin::codec::Streaming<'arena, #response>>, tocin::Status> {
             let codec = #codec_name::default();
             let path = http::uri::PathAndQuery::from_static(#path);
             let mut req = request.into_request();
@@ -289,9 +282,6 @@ fn generate_client_streaming<T: Service>(
             &mut self,
             request: impl tocin::IntoStreamingRequest<Message = #request>
         ) -> std::result::Result<tocin::Response<#response>, tocin::Status> {
-            self.inner.ready().await.map_err(|e| {
-                tocin::Status::unknown(format!("Service was not ready: {}", e.into()))
-            })?;
             let codec = #codec_name::default();
             let path = http::uri::PathAndQuery::from_static(#path);
             let mut req = request.into_streaming_request();
@@ -319,10 +309,7 @@ fn generate_streaming<T: Service>(
         pub async fn #ident(
             &mut self,
             request: impl tocin::IntoStreamingRequest<Message = #request>
-        ) -> std::result::Result<tocin::Response<tocin::codec::Streaming<#response>>, tocin::Status> {
-            self.inner.ready().await.map_err(|e| {
-                tocin::Status::unknown(format!("Service was not ready: {}", e.into()))
-            })?;
+        ) -> std::result::Result<tocin::Response<tocin::codec::Streaming<'arena, #response>>, tocin::Status> {
             let codec = #codec_name::default();
             let path = http::uri::PathAndQuery::from_static(#path);
             let mut req = request.into_streaming_request();
