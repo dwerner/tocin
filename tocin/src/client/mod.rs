@@ -18,4 +18,4 @@ mod grpc;
 mod service;
 
 pub use self::grpc::Grpc;
-pub use self::service::GrpcService;
+pub use self::service::{BoxBody, GrpcService};

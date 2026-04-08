@@ -7,8 +7,6 @@ fn create_test_method<'arena>(
     input_type: String,
     output_type: String,
 ) -> TonicBuildMethod<'arena> {
-    use defiant::Message;
-
     // Build MethodOptions using defiant builder (this is a protobuf message)
     let options = defiant_types::MethodOptions::builder(arena).freeze();
 
@@ -25,6 +23,8 @@ fn create_test_method<'arena>(
         output_type: output_type.clone(),
         input_proto_type: input_type,
         output_proto_type: output_type,
+        input_has_arena: false,
+        output_has_arena: false,
         client_streaming: false,
         server_streaming: false,
         options,

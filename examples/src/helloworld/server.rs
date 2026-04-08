@@ -10,32 +10,39 @@ pub mod hello_world {
 #[derive(Default)]
 pub struct MyGreeter {}
 
-#[tocin::async_trait]
+#[tocin::async_trait(?Send)]
 impl Greeter for MyGreeter {
-    async fn say_hello(
+    async fn say_hello<'arena>(
         &self,
-        request: Request<HelloRequest>,
-    ) -> Result<Response<HelloReply>, Status> {
+        arena: &'arena defiant::Arena,
+        request: Request<HelloRequest<'arena>>,
+    ) -> Result<Response<HelloReply<'arena>>, Status> {
         println!("Got a request from {:?}", request.remote_addr());
 
+        let name = request.into_inner().name;
+        let message = arena.alloc_str(&format!("Hello {}!", name));
+
         let reply = hello_world::HelloReply {
-            message: format!("Hello {}!", request.into_inner().name),
+            message,
         };
         Ok(Response::new(reply))
     }
 }
 
-#[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let addr = "[::1]:50051".parse().unwrap();
-    let greeter = MyGreeter::default();
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mut runtime = monoio::RuntimeBuilder::<monoio::LegacyDriver>::new()
+        .build()
+        .expect("Failed to create runtime");
 
-    println!("GreeterServer listening on {addr}");
+    runtime.block_on(async {
+        let addr = "[::1]:50051".parse().unwrap();
+        let greeter_service = GreeterServer::new(MyGreeter::default());
 
-    Server::builder()
-        .add_service(GreeterServer::new(greeter))
-        .serve(addr)
-        .await?;
+        println!("GreeterServer listening on {addr}");
 
-    Ok(())
+        let server = Server::bind(addr).await?;
+        server.serve(greeter_service).await?;
+
+        Ok(())
+    })
 }

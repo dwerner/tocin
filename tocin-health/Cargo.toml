@@ -15,14 +15,19 @@ version = "0.14.1"
 rust-version = { workspace = true }
 
 [dependencies]
-prost = "0.14"
-tokio = {version = "1.0", features = ["sync"]}
-tokio-stream = {version = "0.1", default-features = false, features = ["sync"]}
+defiant = { path = "../../defiant/defiant" }
+monoio = { workspace = true }
+futures-core = "0.3"
+flume = "0.11"
+parking_lot = "0.12"
 tocin = { version = "0.14.0", path = "../tocin", default-features = false, features = ["codegen"] }
 tocin-defiant = { version = "0.14.0", path = "../tocin-defiant", default-features = false }
 
+[build-dependencies]
+tocin-defiant-build = { version = "0.14.0", path = "../tocin-defiant-build" }
+
 [dev-dependencies]
-tokio = {version = "1.0", features = ["rt-multi-thread", "macros"]}
+futures-util = "0.3"
 prost-types = "0.14.0"
 
 [lints]

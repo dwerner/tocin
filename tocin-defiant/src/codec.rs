@@ -29,10 +29,7 @@ where
 {
     /// A tool for building custom codecs based on prost encoding and decoding.
     /// See the codec_buffers example for one possible way to use this.
-    pub fn raw_encoder<'arena>(buffer_settings: BufferSettings) -> <Self as Codec<'arena>>::Encoder
-    where
-        U: Decode<'arena>,
-    {
+    pub fn raw_encoder(buffer_settings: BufferSettings) -> ProstEncoder<T> {
         ProstEncoder {
             _pd: PhantomData,
             buffer_settings,
@@ -41,9 +38,9 @@ where
 
     /// A tool for building custom codecs based on prost encoding and decoding.
     /// See the codec_buffers example for one possible way to use this.
-    pub fn raw_decoder<'arena>(buffer_settings: BufferSettings) -> <Self as Codec<'arena>>::Decoder
+    pub fn raw_decoder<'arena>(buffer_settings: BufferSettings) -> ProstDecoder<U>
     where
-        U: Decode<'arena>,
+        U: defiant::MessageView<'arena>,
     {
         ProstDecoder {
             _pd: PhantomData,
@@ -55,7 +52,7 @@ where
 impl<'arena, T, U> Codec<'arena> for ProstCodec<T, U>
 where
     T: Encode,
-    U: Decode<'arena>,
+    U: defiant::MessageView<'arena> + 'arena,
 {
     type Encode = T;
     type Decode = U;
@@ -128,7 +125,7 @@ impl<U> ProstDecoder<U> {
     }
 }
 
-impl<'arena, U: Decode<'arena>> Decoder<'arena> for ProstDecoder<U> {
+impl<'arena, U: defiant::MessageView<'arena>> Decoder<'arena> for ProstDecoder<U> {
     type Item = U;
     type Error = Status;
 
@@ -137,8 +134,8 @@ impl<'arena, U: Decode<'arena>> Decoder<'arena> for ProstDecoder<U> {
         buf: &mut DecodeBuf<'_>,
         arena: &'arena Arena,
     ) -> Result<Option<Self::Item>, Self::Error> {
-        // Decode using the provided arena (passed from connection handler)
-        let item = Decode::decode(buf, arena)
+        // Decode using MessageView::from_buf which returns the View directly
+        let item = U::from_buf(buf, arena)
             .map(Option::Some)
             .map_err(from_decode_error)?;
 

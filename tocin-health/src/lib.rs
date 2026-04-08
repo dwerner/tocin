@@ -18,28 +18,12 @@ use std::fmt::{Display, Formatter};
 mod generated {
     #![allow(unreachable_pub)]
     #![allow(missing_docs)]
-    #[rustfmt::skip]
-    pub mod grpc_health_v1;
-    #[rustfmt::skip]
-    pub mod grpc_health_v1_fds;
-
-    pub use grpc_health_v1_fds::FILE_DESCRIPTOR_SET;
-
-    #[cfg(test)]
-    mod tests {
-        use super::FILE_DESCRIPTOR_SET;
-        use prost::Message as _;
-
-        #[test]
-        fn file_descriptor_set_is_valid() {
-            prost_types::FileDescriptorSet::decode(FILE_DESCRIPTOR_SET).unwrap();
-        }
-    }
+    include!("generated/mod.rs");
 }
 
 /// Generated protobuf types from the `grpc.health.v1` package.
 pub mod pb {
-    pub use crate::generated::{grpc_health_v1::*, FILE_DESCRIPTOR_SET};
+    pub use crate::generated::grpc::health::v1::*;
 }
 
 pub mod server;

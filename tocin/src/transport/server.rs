@@ -23,16 +23,21 @@ pub trait NamedService {
 /// This is the main trait that routes requests to service implementations.
 /// The generated code will implement this for each service.
 pub trait GrpcService {
+    /// The future returned by call
+    type CallFuture<'arena>: std::future::Future<Output = Result<(), crate::Status>> + 'arena
+    where
+        Self: 'arena;
+
     /// Handle a gRPC request.
     ///
     /// The service receives the arena, request, and response sender, and is
     /// responsible for calling the appropriate handler method.
-    async fn call(
-        &mut self,
-        arena: &defiant::Arena,
+    fn call<'arena>(
+        &'arena mut self,
+        arena: &'arena defiant::Arena,
         request: http::Request<h2::RecvStream>,
         respond: h2::server::SendResponse<bytes::Bytes>,
-    ) -> Result<(), crate::Status>;
+    ) -> Self::CallFuture<'arena>;
 }
 
 /// Errors that can occur in the transport layer.

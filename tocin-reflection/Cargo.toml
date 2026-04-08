@@ -21,16 +21,16 @@ rust-version = { workspace = true }
 all-features = true
 
 [features]
-server = ["dep:prost-types", "dep:tokio", "dep:tokio-stream"]
+server = ["dep:prost-types"]
 default = ["server"]
 
 [dependencies]
+defiant = { path = "../../defiant/defiant" }
+futures-core = "0.3"
+futures-util = "0.3"
 prost = "0.14"
 prost-types = {version = "0.14", optional = true}
-tokio = { version = "1.0", features = ["sync", "rt"], optional = true }
-tokio-stream = {version = "0.1", default-features = false, optional = true }
 tocin = { version = "0.14.0", path = "../tocin", default-features = false, features = ["codegen"] }
-tocin-defiant = { version = "0.14.0", path = "../tocin-defiant", default-features = false }
 
 [dev-dependencies]
 monoio = { workspace = true, features = ["macros"] }
@@ -53,5 +53,4 @@ allowed_external_types = [
   "prost_types::*",
 
   "futures_core::stream::Stream",
-  "tower_service::Service",
 ]

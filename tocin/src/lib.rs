@@ -126,7 +126,8 @@ pub use request::{IntoRequest, IntoStreamingRequest, Request};
 pub use response::Response;
 pub use status::{Code, ConnectError, Status, TimeoutExpired};
 
-pub(crate) type BoxError = Box<dyn std::error::Error + Send + Sync>;
+// Note: BoxError is !Send + !Sync for monoio's thread-per-core model
+pub(crate) type BoxError = Box<dyn std::error::Error>;
 
 #[doc(hidden)]
 #[cfg(feature = "codegen")]
